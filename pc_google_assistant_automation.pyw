@@ -8,7 +8,7 @@ import pyautogui
 import traceback
 import winsound
 from datetime import datetime
-from pycaw.pycaw import AudioUtilities
+from pycaw.pycaw import AudioUtilities, IAudioMeterInformation
 
 # --- KNIŽNICE PRE IKONU ---
 import pystray
@@ -18,10 +18,9 @@ from PIL import Image, ImageDraw, ImageFont
 #               POUŽÍVATEĽSKÁ KONFIGURÁCIA (UPRAVTE TU)
 # =====================================================================
 
-VERZIA_SKRIPTU = "1.25"
+VERZIA_SKRIPTU = "1.34"
 
 # 1. Nastavenia domácej siete (skript je aktívny len doma, na cudzích sieťach spí)
-HOME_SSIDS = ["Moja_Domaca_WiFi_2.4G", "Moja_Domaca_WiFi_5G"]
 HOME_IP_PREFIX = "192.168.100."
 # IP adresa zariadenia, ktoré odpovedá na ping LEN DOMA (napr. domáci router, NAS, smart reproduktor)
 DOMACE_ZARIADENIE_IP = "192.168.100.1"
@@ -116,6 +115,8 @@ _power_handle_ref = ctypes.c_void_p()
 
 def _power_notify_callback(context, event_type, setting):
     global prebieha_prebudenie_zo_spanku, zariadenia_vypnute, varovanie_pipnute, cas_resetu_necinnosti
+    if event_type in (0x0004, 0x0007, 0x0012):
+        _invaliduj_siet_cache()
     if event_type == 0x0004:  # PBT_APMSUSPEND (Uspanie PC/notebooku)
         prebieha_prebudenie_zo_spanku = True
         cas_resetu_necinnosti = time.time()
@@ -166,15 +167,16 @@ def nastav_rezim_napajania(drzat_bdele):
         pass
 
 # --- DETEKCIA SIETE A UDALOSTÍ ---
-def get_wifi_ssid():
-    try:
-        output = subprocess.check_output("netsh wlan show interfaces", shell=True, creationflags=CREATE_NO_WINDOW).decode('utf-8', errors='ignore')
-        for line in output.splitlines():
-            if "SSID" in line and "BSSID" not in line:
-                return line.split(":")[1].strip()
-    except Exception:
-        pass
-    return None
+# Kontrola siete iba raz po štarte/prebudení; výsledok sa drží až do ďalšieho uspania.
+# Žiadne volanie netsh/cmd.exe (nevyvoláva ikonu polohy "Network Command Shell").
+CAS_OBNOVY_SIETE_PO_PREBUDENI = 45.0
+_cached_siet = {"platny": False, "doma": False, "cas": -1e9}
+_overuj_siet_do = 0.0
+
+def _invaliduj_siet_cache():
+    global _cached_siet, _overuj_siet_do
+    _cached_siet = {"platny": False, "doma": False, "cas": -1e9}
+    _overuj_siet_do = time.time() + CAS_OBNOVY_SIETE_PO_PREBUDENI
 
 def get_local_ip():
     try:
@@ -187,26 +189,35 @@ def get_local_ip():
     except Exception:
         return None
 
-def is_on_home_network():
-    ssid = get_wifi_ssid()
-    if ssid and ssid in HOME_SSIDS:
-        return True
-    
+def is_on_home_network(force=False):
+    global _cached_siet, _overuj_siet_do
+    teraz = time.time()
+    if not force and _cached_siet["platny"]:
+        if _cached_siet["doma"]:
+            return True  # raz sme doma -> už žiadny ping až do uspania/prebudenia
+        if teraz >= _overuj_siet_do:
+            return False  # mimo domova, kontrola hotová -> ďalšia až po prebudení
+        if teraz - _cached_siet["cas"] < 5.0:
+            return False  # po prebudení ešte skúšame, či sa Wi-Fi pripojilo
+
+    doma = False
     ip = get_local_ip()
     if ip and ip.startswith(HOME_IP_PREFIX):
         try:
             res = subprocess.run(
-                f"ping -n 1 -w 300 {DOMACE_ZARIADENIE_IP}", 
-                shell=True, 
-                stdout=subprocess.DEVNULL, 
+                ["ping", "-n", "1", "-w", "300", DOMACE_ZARIADENIE_IP],
+                stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 creationflags=CREATE_NO_WINDOW
             )
-            return res.returncode == 0
+            doma = res.returncode == 0
         except Exception:
-            return False
-        
-    return False
+            doma = False
+
+    _cached_siet = {"platny": True, "doma": doma, "cas": teraz}
+    if doma:
+        _overuj_siet_do = 0.0  # doma je isté, žiadne ďalšie kontroly
+    return doma
 
 # --- INTEGROVANÝ SYSTÉM PRE ZACHYTÁVANIE CHÝB ---
 def spracuj_a_zaloguj_chybu(titulok_chyby, detail_chyby=None, zobraziť_okno=True):
@@ -345,12 +356,27 @@ def get_idle_time():
         return 0.0
 
 def is_audio_playing():
+    """Vrati True len keď nejaká aplikácia reálne prehráva zvuk.
+    Aktívna, ale tichá/pauznutá session (peak 0) sa nepovažuje za prehrávanie."""
     try:
         sessions = AudioUtilities.GetAllSessions()
         for session in sessions:
-            if session.State == 1:
-                if session.Process and session.Process.name() != "System Interrupts":
-                    return True
+            if session.State != 1:
+                continue
+            if session.Process and session.Process.name() == "System Interrupts":
+                continue
+            try:
+                meter = session._ctl.QueryInterface(IAudioMeterInformation)
+                # Krátke vzorkovanie: hudba/video má nenulový peak, pauza je tichá.
+                for _ in range(5):
+                    peak = float(meter.GetPeakValue() or 0.0)
+                    if peak > 0.0005:
+                        return True
+                    time.sleep(0.12)
+                # Session je "active", ale dlhodobo tichá -> pauza/ticho, neblokuj.
+            except Exception:
+                # Ak sa peak nedá prečítať, radšej zachovaj bezpečné pôvodné správanie.
+                return True
         return False
     except Exception:
         return False
@@ -424,7 +450,10 @@ def posli_sekvenciu_prikazov(prikazy):
         for pokus in range(3):
             pyautogui.press('alt')
             time.sleep(0.2)
-            ctypes.windll.user32.ShowWindow(hwnd, 9)
+            if ctypes.windll.user32.IsIconic(hwnd):
+                ctypes.windll.user32.ShowWindow(hwnd, 9)
+            if not ctypes.windll.user32.IsWindowVisible(hwnd):
+                ctypes.windll.user32.ShowWindow(hwnd, 5)
             ctypes.windll.user32.SetForegroundWindow(hwnd)
             time.sleep(0.6)
             if ctypes.windll.user32.GetForegroundWindow() == hwnd:
@@ -478,6 +507,7 @@ try:
             zariadenia_vypnute = False
             varovanie_pipnute = False
             cas_resetu_necinnosti = time.time()
+            _invaliduj_siet_cache()
             last_loop_time = time.time()
             time.sleep(1)
             continue
@@ -509,9 +539,9 @@ try:
             last_loop_time = time.time()
             continue
 
-        # 4. Kontrola domácej siete (s toleranciou voči krátkemu výpadku Wi-Fi)
+        # 4. Kontrola domácej siete (po prebudení/štarte; doma sa už opakovať nebude)
         if not is_on_home_network():
-            pocet_zlyhani_siete += 1
+            pocet_zlyhani_siete = 3
             if not mimo_domova_rezim and pocet_zlyhani_siete >= 3:
                 print("\n[i] Zistená cudzia sieť / mimo domova. Prepínam do spánkového režimu.")
                 mimo_domova_rezim = True
