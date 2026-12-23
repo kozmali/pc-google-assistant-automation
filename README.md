@@ -1,6 +1,6 @@
 # ⚡ PC Google Assistant Automation (Windows)
 
-Univerzálny Python skript pre Windows (v1.25), ktorý automaticky ovláda **[Google Assistant Unofficial Desktop Client](https://github.com/Melvin-Abraham/Google-Assistant-Unofficial-Desktop-Client)** a spúšťa vami zvolené príkazy alebo celé scenáre (Routines) vtedy, keď **odídete od počítača (nečinnosť)** a keď sa k nemu **opäť vrátite**.
+Univerzálny Python skript pre Windows (v1.34), ktorý automaticky ovláda **[Google Assistant Unofficial Desktop Client](https://github.com/Melvin-Abraham/Google-Assistant-Unofficial-Desktop-Client)** a spúšťa vami zvolené príkazy alebo celé scenáre (Routines) vtedy, keď **odídete od počítača (nečinnosť)** a keď sa k nemu **opäť vrátite**.
 
 V predvolenom nastavení slúži na automatické vypínanie zariadení v izbe alebo pracovni (smart svetlá, LED pásy, reproduktory, smart zásuvky) po 15 minútach nečinnosti a ich opätovné zapnutie pri pohnutí myšou – s inteligentným vyhodnotením, či je vonku tma alebo svetlo. **Do skriptu si však môžete zadať akékoľvek vlastné príkazy, časovače, mesto či sieťové podmienky.**
 
@@ -19,12 +19,12 @@ V predvolenom nastavení slúži na automatické vypínanie zariadení v izbe al
 ## ✨ Hlavné funkcie
 
 * **Ľubovoľné príkazy a scenáre:** Môžete zadať jeden príkaz alebo celú sekvenciu príkazov pre Google Home (ovládanie svetiel, zásuviek, klimatizácie, kúrenia, žalúzií alebo vlastných Google Routines).
-* **Detekcia prehrávania zvuku (`pycaw`):** Príkazy pri nečinnosti sa nespustia, ak na PC práve beží video, hudba alebo online hovor.
+* **Detekcia prehrávania zvuku (`pycaw`):** Príkazy pri nečinnosti sa nespustia, ak na PC práve beží video, hudba alebo online hovor. Pauznutá/tichá audio session (napr. pozastavené Spotify) odpočet neblokuje.
 * **Zvukové varovanie pred spustením:** Pípnutie minútu pred aktiváciou nečinnosti zabráni nechcenému zhasnutiu izby, keď napríklad len čítate dokument bez dotyku myši.
 * **Inteligentný kalendár Deň / Noc:** Rozdelenie zapínacích príkazov na tie, ktoré sa majú vykonať vždy, a tie, ktoré sa pridajú len po zotmení (podľa nastaviteľných časov východu a západu slnka pre vaše mesto).
-* **Detekcia domácej Wi-Fi a Ethernet kábla:** Rozlíši domácu sieť od cudzej aj v prípade, že firemná sieť používa rovnaký IP rozsah (napr. `192.168.100.x`), pomocou rýchleho pingu na zvolené domáce zariadenie.
+* **Detekcia domácej siete (bez rušivého pingu v slučke):** Sieť sa overí po štarte a po prebudení zo spánku (IP rozsah + ping na domáce zariadenie). Doma sa potom už opakovane nekontroluje až do ďalšieho uspania, takže na paneli nebliká ikona polohy spôsobená volaním `netsh`.
 * **Podpora Modern Standby (S0), viacmonitorových zostáv a zamknutej obrazovky:** Plne kompatibilné s novšími notebookmi aj zostavami s viacerými monitormi nad sebou alebo vedľa seba. Čas strávený v spánku alebo na prihlasovacej obrazovke Windowsu sa nezapočítava do nečinnosti.
-* **System Tray menu:** Rýchle pozastavenie sledovania (Manuálna pauza), reštartovanie skriptu, informácia o verzii (v1.25) a ukončenie pravým kliknutím na ikonu v lište.
+* **System Tray menu:** Rýchle pozastavenie sledovania (Manuálna pauza), reštartovanie skriptu, informácia o verzii (v1.34) a ukončenie pravým kliknutím na ikonu v lište.
 
 ---
 
@@ -53,8 +53,7 @@ V predvolenom nastavení slúži na automatické vypínanie zariadení v izbe al
 
 3. **Upravte si premenné podľa seba:**
    Otvorte súbor `pc_google_assistant_automation.pyw` v ľubovoľnom textovom editore a na samom začiatku v sekcii **`POUŽÍVATEĽSKÁ KONFIGURÁCIA`** si nastavte:
-   * `HOME_SSIDS`: Názvy vašich domácich Wi-Fi sietí.
-   * `HOME_IP_PREFIX` a `DOMACE_ZARIADENIE_IP`: IP prefix vašej siete a IP adresa domáceho routera / smart zariadenia (slúži na overenie, že ste doma, ak pripájate notebook cez Ethernet kábel).
+   * `HOME_IP_PREFIX` a `DOMACE_ZARIADENIE_IP`: IP prefix vašej siete a IP adresa domáceho routera / smart zariadenia (slúži na overenie, že ste doma; kontrola prebehne po štarte a po prebudení zo spánku).
    * `LIMIT_NECINNOSTI`: Po koľkých sekundách nečinnosti sa má aktivovať Google Assistant (predvolené `900` = 15 minút).
    * `ZOZNAM_VYPNUTIE`: Zoznam príkazov, ktoré sa napíšu do Google Asistenta pri odchode od PC.
    * `ZOZNAM_ZAPNUTIE_ZAKLAD`: Príkazy, ktoré sa odošlú pri návrate k PC bez ohľadu na dennú dobu.
