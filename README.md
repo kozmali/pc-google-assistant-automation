@@ -1,6 +1,6 @@
 # ⚡ PC Google Assistant Automation (Windows)
 
-Univerzálny Python skript pre Windows (v1.34), ktorý automaticky ovláda **[Google Assistant Unofficial Desktop Client](https://github.com/Melvin-Abraham/Google-Assistant-Unofficial-Desktop-Client)** a spúšťa vami zvolené príkazy alebo celé scenáre (Routines) vtedy, keď **odídete od počítača (nečinnosť)** a keď sa k nemu **opäť vrátite**.
+Univerzálny Python skript pre Windows (v1.35), ktorý automaticky ovláda **[Google Assistant Unofficial Desktop Client](https://github.com/Melvin-Abraham/Google-Assistant-Unofficial-Desktop-Client)** a spúšťa vami zvolené príkazy alebo celé scenáre (Routines) vtedy, keď **odídete od počítača (nečinnosť)** a keď sa k nemu **opäť vrátite**.
 
 V predvolenom nastavení slúži na automatické vypínanie zariadení v izbe alebo pracovni (smart svetlá, LED pásy, reproduktory, smart zásuvky) po 15 minútach nečinnosti a ich opätovné zapnutie pri pohnutí myšou – s inteligentným vyhodnotením, či je vonku tma alebo svetlo. **Do skriptu si však môžete zadať akékoľvek vlastné príkazy, časovače, mesto či sieťové podmienky.**
 
@@ -22,9 +22,9 @@ V predvolenom nastavení slúži na automatické vypínanie zariadení v izbe al
 * **Detekcia prehrávania zvuku (`pycaw`):** Príkazy pri nečinnosti sa nespustia, ak na PC práve beží video, hudba alebo online hovor. Pauznutá/tichá audio session (napr. pozastavené Spotify) odpočet neblokuje.
 * **Zvukové varovanie pred spustením:** Pípnutie minútu pred aktiváciou nečinnosti zabráni nechcenému zhasnutiu izby, keď napríklad len čítate dokument bez dotyku myši.
 * **Inteligentný kalendár Deň / Noc:** Rozdelenie zapínacích príkazov na tie, ktoré sa majú vykonať vždy, a tie, ktoré sa pridajú len po zotmení (podľa nastaviteľných časov východu a západu slnka pre vaše mesto).
-* **Detekcia domácej siete (bez rušivého pingu v slučke):** Sieť sa overí po štarte a po prebudení zo spánku (IP rozsah + ping na domáce zariadenie). Doma sa potom už opakovane nekontroluje až do ďalšieho uspania, takže na paneli nebliká ikona polohy spôsobená volaním `netsh`.
+* **Detekcia domácej siete (bez rušivého pingu v slučke):** Sieť sa overí po štarte, po prebudení a pri každej zmene pripojenia (aj keď ste boli bez Wi‑Fi a potom sa pripojili na inú sieť). Doma sa potom už opakovane nekontroluje až do ďalšej zmeny, takže na paneli nebliká ikona polohy.
 * **Podpora Modern Standby (S0), viacmonitorových zostáv a zamknutej obrazovky:** Plne kompatibilné s novšími notebookmi aj zostavami s viacerými monitormi nad sebou alebo vedľa seba. Čas strávený v spánku alebo na prihlasovacej obrazovke Windowsu sa nezapočítava do nečinnosti.
-* **System Tray menu:** Rýchle pozastavenie sledovania (Manuálna pauza), reštartovanie skriptu, informácia o verzii (v1.34) a ukončenie pravým kliknutím na ikonu v lište.
+* **System Tray menu:** Rýchle pozastavenie sledovania (Manuálna pauza), reštartovanie skriptu, informácia o verzii (v1.35) a ukončenie pravým kliknutím na ikonu v lište.
 
 ---
 
